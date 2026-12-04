@@ -281,6 +281,23 @@ function admin_input(string $key, string $default = '', ?array $source = null): 
     return is_string($v) ? $v : $default;
 }
 
+/** FAQ rows from the post editor's faq_q[] / faq_a[] fields, paired by position. */
+function admin_faqs_input(): array
+{
+    $qs = isset($_POST['faq_q']) && is_array($_POST['faq_q']) ? array_values($_POST['faq_q']) : [];
+    $as = isset($_POST['faq_a']) && is_array($_POST['faq_a']) ? array_values($_POST['faq_a']) : [];
+    $rows = [];
+    $n = min(max(count($qs), count($as)), 200);
+    for ($i = 0; $i < $n; $i++) {
+        $q = is_string($qs[$i] ?? null) ? $qs[$i] : '';
+        $a = is_string($as[$i] ?? null) ? $as[$i] : '';
+        if (trim($q) !== '' || trim($a) !== '') {
+            $rows[] = ['q' => $q, 'a' => $a];
+        }
+    }
+    return $rows;
+}
+
 /**
  * Run a save callback that returns ['…' => item|null, 'errors' => [...]]; if storage can't be
  * written (RuntimeException), log it and return errors['storage'] so the form is shown again with

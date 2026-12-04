@@ -271,4 +271,44 @@
       if (form) form.dispatchEvent(new Event('change'));
     });
   });
+  // ---- FAQ rows on the post editor (add / remove / renumber) ----
+  $$('[data-faqs]').forEach(function (box) {
+    var list = $('[data-faq-list]', box);
+    var addBtn = $('[data-faq-add]', box);
+    var max = 30;
+    var seq = 1000;
+    function rows() { return $$('[data-faq-row]', list); }
+    function refresh() {
+      var all = rows();
+      all.forEach(function (row, i) {
+        $('.a-faq__num', row).textContent = 'Question ' + (i + 1);
+        $('[data-faq-remove]', row).hidden = all.length === 1;
+      });
+      addBtn.hidden = all.length >= max;
+    }
+    function markDirty() { var f = box.closest('form'); if (f) f.dispatchEvent(new Event('input', { bubbles: true })); }
+    addBtn.addEventListener('click', function () {
+      var tpl = rows()[0].cloneNode(true);
+      seq++;
+      $$('input, textarea', tpl).forEach(function (el) {
+        var base = el.name === 'faq_q[]' ? 'faq_q_' : 'faq_a_';
+        el.value = '';
+        el.id = base + seq;
+        var label = $('label[for]', el.parentNode);
+        if (label) label.htmlFor = el.id;
+      });
+      list.appendChild(tpl);
+      refresh();
+      $('input', tpl).focus();
+    });
+    list.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-faq-remove]');
+      if (!btn) return;
+      var row = btn.closest('[data-faq-row]');
+      if (rows().length > 1) row.parentNode.removeChild(row);
+      refresh();
+      markDirty();
+    });
+    refresh();
+  });
 })();

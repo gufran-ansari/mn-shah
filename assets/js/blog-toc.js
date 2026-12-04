@@ -1,7 +1,24 @@
-/* Insights post: table of contents — smooth scroll below the fixed nav, and highlight the current section. */
+/* Insights post: table of contents — collapse toggle, smooth scroll below the fixed nav, current-section highlight. */
 (function () {
   var toc = document.querySelector('.blog-toc');
   if (!toc) return;
+
+  // Collapse / expand. Starts collapsed on tablet and mobile, where the box sits above the article.
+  var box = toc.querySelector('[data-toc]');
+  var toggle = toc.querySelector('[data-toc-toggle]');
+  function setCollapsed(collapsed) {
+    box.classList.toggle('is-collapsed', collapsed);
+    toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    toggle.setAttribute('aria-label', collapsed ? 'Show table of contents' : 'Hide table of contents');
+  }
+  if (box && toggle) {
+    toggle.hidden = false;
+    setCollapsed(window.matchMedia('(max-width: 991px)').matches);
+    toggle.addEventListener('click', function () {
+      setCollapsed(!box.classList.contains('is-collapsed'));
+    });
+  }
+
   var links = Array.prototype.slice.call(toc.querySelectorAll('.blog-toc_link'));
   var targets = links.map(function (a) {
     return document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));

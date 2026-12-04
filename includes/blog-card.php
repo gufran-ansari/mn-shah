@@ -124,3 +124,44 @@ function blog_pagination_html(int $page, int $pages, ?string $categorySlug, stri
         : '<span class="primary-cta blog-pagination_step is-disabled" aria-disabled="true">Next<span class="blog-pagination_arrow" aria-hidden="true"></span></span>';
     return $html . '</nav>';
 }
+
+/**
+ * Numbered table-of-contents list for a single post. Items are [['id', 'text', 'level' => 1|2], ...]
+ * from post_toc(); when the post uses H1s, the H2s after each H1 are nested under it.
+ */
+function blog_toc_list_html(array $items): string
+{
+    $link = static fn(array $it): string => '<a class="blog-toc_link" href="#' . e($it['id']) . '">' . e($it['text']) . '</a>';
+    $hasH1 = (bool) array_filter($items, static fn($it) => (int) $it['level'] === 1 && empty($it['flat']));
+    $html = '<ol class="blog-toc_list">';
+    $open = false;   // a top-level <li> is open
+    $openH1 = false; // ...and it is an H1, so following H2s nest under it
+    $sub = false;
+    foreach ($items as $it) {
+        if ($hasH1 && (int) $it['level'] === 2 && empty($it['flat']) && $openH1) {
+            if (!$sub) {
+                $html .= '<ol class="blog-toc_list is-sub">';
+                $sub = true;
+            }
+            $html .= '<li class="blog-toc_item">' . $link($it) . '</li>';
+            continue;
+        }
+        if ($sub) {
+            $html .= '</ol>';
+            $sub = false;
+        }
+        if ($open) {
+            $html .= '</li>';
+        }
+        $html .= '<li class="blog-toc_item">' . $link($it);
+        $open = true;
+        $openH1 = (int) $it['level'] === 1;
+    }
+    if ($sub) {
+        $html .= '</ol>';
+    }
+    if ($open) {
+        $html .= '</li>';
+    }
+    return $html . '</ol>';
+}

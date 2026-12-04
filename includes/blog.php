@@ -282,8 +282,9 @@ function post_reading_minutes(array $post): int
 }
 
 /**
- * Table of contents for a post. Gives every <h2>/<h3> in the (already sanitized) content an id
- * and returns ['html' => content with ids, 'items' => [['id', 'text', 'level' => 2|3], ...]].
+ * Table of contents for a post. Gives every <h1>/<h2> in the (already sanitized) post content an id
+ * and returns ['html' => content with ids, 'items' => [['id', 'text', 'level' => 1|2], ...]].
+ * Only the post body is passed in, so related-article and other page headings are never included.
  * Ids are derived from the heading text ("toc-<slug>"), de-duplicated, and fall back to
  * "toc-section-N" when the text has no Latin letters/digits.
  */
@@ -292,7 +293,7 @@ function post_toc(string $html): array
     $items = [];
     $used = [];
     $html = (string) preg_replace_callback(
-        '#<h([23])\b([^>]*)>(.*?)</h\1\s*>#is',
+        '#<h([12])\b([^>]*)>(.*?)</h\1\s*>#is',
         static function (array $m) use (&$items, &$used): string {
             $text = trim((string) preg_replace('/\s+/u', ' ', html_to_text($m[3])));
             if ($text === '') {
@@ -583,7 +584,7 @@ function post_normalize(array $p): array
         'category_id' => BLOG_UNCATEGORIZED, 'author_id' => null, 'author_name' => '',
         'excerpt' => '', 'content' => '',
         'featured_image' => '', 'featured_image_alt' => '', 'featured_image_width' => null, 'featured_image_height' => null,
-        'seo_title' => '', 'seo_description' => '',
+        'seo_title' => '', 'seo_description' => '', 'faqs' => [],
         'created_at' => 0, 'updated_at' => 0, 'last_edited_by' => null, 'last_edited_by_name' => '',
     ];
     $p = array_merge($defaults, array_intersect_key($p, $defaults));
@@ -594,7 +595,37 @@ function post_normalize(array $p): array
         $p[$k] = $p[$k] === null ? null : (int) $p[$k];
     }
     $p['status'] = $p['status'] === 'published' ? 'published' : 'draft';
+    $p['faqs'] = post_faqs_clean(is_array($p['faqs']) ? $p['faqs'] : []);
     return $p;
+}
+
+/** Maximum number of FAQ entries per post. */
+const BLOG_FAQ_MAX = 30;
+
+/**
+ * Normalise a list of FAQs to [['q' => string, 'a' => string], ...]: plain text only
+ * (answers keep their line breaks), trimmed, rows with no question or no answer dropped.
+ */
+function post_faqs_clean(array $faqs): array
+{
+    $out = [];
+    foreach ($faqs as $f) {
+        if (!is_array($f)) {
+            continue;
+        }
+        $q = clean_line((string) ($f['q'] ?? ''), 300);
+        $a = str_replace(["\r\n", "\r"], "\n", (string) ($f['a'] ?? ''));
+        $a = implode("\n", array_map(static fn($l) => clean_line($l, 2000), explode("\n", $a)));
+        $a = trim((string) preg_replace("/\n{3,}/", "\n\n", $a));
+        $a = utf8_substr($a, 3000);
+        if ($q !== '' && $a !== '') {
+            $out[] = ['q' => $q, 'a' => $a];
+        }
+        if (count($out) >= BLOG_FAQ_MAX) {
+            break;
+        }
+    }
+    return $out;
 }
 
 /** All posts (any status), newest publish date first. Cached per request; reset by writes. */
@@ -875,6 +906,7 @@ function clean_line(string $s, int $max): string
  *   featured_image        URL ('' removes it); must pass blog_image_url()
  *   featured_image_alt, featured_image_width, featured_image_height
  *   seo_title (max 200), seo_description (max 400)
+ *   faqs                  list of ['q' => question, 'a' => answer], plain text (see post_faqs_clean())
  *   author_id, author_name   set the author (create defaults to $actor)
  * $actor: the logged-in user array (sets author on create and "last edited by").
  *
@@ -948,6 +980,9 @@ function post_save(array $input, ?array $actor = null): array
                 $v = (int) $input[$k];
                 $post[$k] = $v > 0 && $v < 100000 && $post['featured_image'] !== '' ? $v : null;
             }
+        }
+        if (array_key_exists('faqs', $input)) {
+            $post['faqs'] = post_faqs_clean(is_array($input['faqs']) ? $input['faqs'] : []);
         }
         if (array_key_exists('seo_title', $input)) {
             $post['seo_title'] = clean_line((string) $input['seo_title'], 200);

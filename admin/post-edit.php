@@ -54,6 +54,7 @@ if (is_post()) {
         'featured_image_height' => (int) admin_input('featured_image_height'),
         'seo_title'          => admin_input('seo_title'),
         'seo_description'    => admin_input('seo_description'),
+        'faqs'               => admin_faqs_input(),
     ];
     // Publishing a draft with the date the form showed on load (untouched) and now in the past:
     // publish "now". A date the user typed themselves (e.g. to backdate) is kept.
@@ -101,6 +102,12 @@ if (is_post()) {
                 $msg = 'Draft saved.';
             }
             flash('success', $msg);
+            $droppedFaqs = count($input['faqs']) - count($saved['faqs']);
+            if ($droppedFaqs > 0) {
+                flash('warning', $droppedFaqs === 1
+                    ? 'One FAQ was not saved because it was missing a question or an answer.'
+                    : $droppedFaqs . ' FAQs were not saved because they were missing a question or an answer.');
+            }
             $wanted = slugify($input['slug'] !== '' ? $input['slug'] : $input['title']);
             if (slug_is_unreadable(post_slug_source($input['slug'], $input['title']))) {
                 flash('warning', 'A readable web address could not be made from the title on this server, so “' . $saved['slug'] . '” was used. Please type a short English slug in the Permalink field and update the post.');
@@ -125,6 +132,9 @@ if (is_post()) {
 }
 
 $isNew = $post === null;
+// FAQ rows to show: the saved/submitted ones plus one empty row to type into.
+$faqRows = array_values(array_filter((array) ($form['faqs'] ?? []), 'is_array'));
+$faqRows[] = ['q' => '', 'a' => ''];
 $isPublished = $post && $post['status'] === 'published';
 $currentStatus = $post ? post_status($post) : 'draft';
 $categories = categories_all();
@@ -169,6 +179,31 @@ admin_header($isNew ? 'Add New Post' : 'Edit Post', $user, $isNew ? 'post-new' :
         <label for="content" class="a-label-lg">Content</label>
         <textarea id="content" name="content" rows="18" data-editor data-upload-url="/admin/upload/"><?= e($form['content']) ?></textarea>
       </div>
+
+      <section class="a-card a-box" data-faqs>
+        <h2 class="a-box__title">FAQs <span class="a-optional">(optional)</span></h2>
+        <p class="a-help a-faqs__intro">Shown as an “FAQs” section at the end of the post and in its table of contents, and added to the page as FAQPage schema for Google. Rows without both a question and an answer are ignored.</p>
+        <ol class="a-faqs" data-faq-list>
+<?php foreach ($faqRows as $i => $f): ?>
+          <li class="a-faq" data-faq-row>
+            <div class="a-faq__head">
+              <span class="a-faq__num" aria-hidden="true"></span>
+              <button type="button" class="a-link a-link--danger a-faq__remove" data-faq-remove>Remove</button>
+            </div>
+            <div class="a-field">
+              <label for="faq_q_<?= $i ?>">Question</label>
+              <input id="faq_q_<?= $i ?>" name="faq_q[]" type="text" maxlength="300" value="<?= e((string) ($f['q'] ?? '')) ?>">
+            </div>
+            <div class="a-field">
+              <label for="faq_a_<?= $i ?>">Answer</label>
+              <textarea id="faq_a_<?= $i ?>" name="faq_a[]" rows="3" maxlength="3000"><?= e((string) ($f['a'] ?? '')) ?></textarea>
+            </div>
+          </li>
+<?php endforeach; ?>
+        </ol>
+        <button type="button" class="a-btn a-btn--secondary a-btn--sm" data-faq-add hidden><?= admin_icon('add') ?> Add question</button>
+        <p class="a-help">Plain text. Leave an empty line in an answer to start a new paragraph. Up to <?= BLOG_FAQ_MAX ?> questions.</p>
+      </section>
 
       <section class="a-card a-box">
         <h2 class="a-box__title"><label for="excerpt">Excerpt</label></h2>

@@ -422,3 +422,13 @@ body.admin-message { background: var(--a-bg); }
   *, *::before, *::after { transition: none !important; }
 }
 @media (max-width: 991px) { .rte__toolbar { top: 63px; } }
+
+/* FAQ rows (post editor) */
+.a-faqs__intro { margin: -6px 0 16px; }
+.a-faqs { list-style: none; margin: 0 0 14px; padding: 0; }
+.a-faq { padding: 14px 16px; border: 1px solid var(--a-border); border-radius: 10px; background: #fcfbf9; }
+.a-faq + .a-faq { margin-top: 12px; }
+.a-faq__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.a-faq__num { font-weight: 600; font-size: 13px; color: var(--a-muted); text-transform: uppercase; letter-spacing: .04em; }
+.a-faq .a-field { margin-bottom: 12px; }
+.a-faq .a-field:last-child { margin-bottom: 0; }
