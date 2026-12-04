@@ -1,0 +1,22 @@
+[
+    {
+        "id": "income-tax",
+        "name": "Income Tax",
+        "slug": "income-tax"
+    },
+    {
+        "id": "gst",
+        "name": "GST",
+        "slug": "gst"
+    },
+    {
+        "id": "compliance",
+        "name": "Compliance",
+        "slug": "compliance"
+    },
+    {
+        "id": "uncategorized",
+        "name": "Uncategorized",
+        "slug": "uncategorized"
+    }
+]

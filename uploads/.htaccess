@@ -1,0 +1,38 @@
+# Uploaded images only. Nothing in this folder may ever run as a script.
+Options -Indexes -ExecCGI
+
+# Stop PHP and other handlers (mod_php, PHP-FPM via AddHandler/SetHandler, CGI)
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php5.c>
+    php_flag engine off
+</IfModule>
+RemoveHandler .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht .phps .cgi .pl .py .sh .shtml
+RemoveType .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht .phps
+SetHandler none
+
+# Serve only image files; refuse everything else (including scripts and dot-files)
+<IfModule mod_authz_core.c>
+    Require all denied
+    <FilesMatch "(?i)^[a-z0-9_-]+\.(jpe?g|png|gif|webp|avif)$">
+        Require all granted
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    <FilesMatch "(?i)^[a-z0-9_-]+\.(jpe?g|png|gif|webp|avif)$">
+        Allow from all
+    </FilesMatch>
+</IfModule>
+
+AddType image/avif .avif
+AddType image/webp .webp
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
+</IfModule>
