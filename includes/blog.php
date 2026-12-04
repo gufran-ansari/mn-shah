@@ -281,6 +281,39 @@ function post_reading_minutes(array $post): int
     return max(1, (int) ceil($words / 200));
 }
 
+/**
+ * Table of contents for a post. Gives every <h2>/<h3> in the (already sanitized) content an id
+ * and returns ['html' => content with ids, 'items' => [['id', 'text', 'level' => 2|3], ...]].
+ * Ids are derived from the heading text ("toc-<slug>"), de-duplicated, and fall back to
+ * "toc-section-N" when the text has no Latin letters/digits.
+ */
+function post_toc(string $html): array
+{
+    $items = [];
+    $used = [];
+    $html = (string) preg_replace_callback(
+        '#<h([23])\b([^>]*)>(.*?)</h\1\s*>#is',
+        static function (array $m) use (&$items, &$used): string {
+            $text = trim((string) preg_replace('/\s+/u', ' ', html_to_text($m[3])));
+            if ($text === '') {
+                return $m[0];
+            }
+            $base = slugify($text, 60);
+            $base = 'toc-' . ($base !== '' ? $base : 'section-' . (count($items) + 1));
+            $id = $base;
+            for ($n = 2; isset($used[$id]); $n++) {
+                $id = $base . '-' . $n;
+            }
+            $used[$id] = true;
+            $items[] = ['id' => $id, 'text' => $text, 'level' => (int) $m[1]];
+            $attrs = (string) preg_replace('/\sid\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $m[2]);
+            return '<h' . $m[1] . $attrs . ' id="' . $id . '">' . $m[3] . '</h' . $m[1] . '>';
+        },
+        $html
+    );
+    return ['html' => $html, 'items' => $items];
+}
+
 // ---------------------------------------------------------------------------
 // URL helpers
 // ---------------------------------------------------------------------------

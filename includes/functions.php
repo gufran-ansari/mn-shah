@@ -96,7 +96,7 @@ function verify_form_token(string $token, int $minSeconds = 3, int $maxSeconds =
 function form_hidden_fields(): string
 {
     return '<input type="hidden" name="_token" value="' . e(form_token()) . '"/>'
-        . '<div style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true">'
+        . '<div class="form-hp" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true">'
         . '<label for="website-url">Leave this field empty</label>'
         . '<input type="text" name="website_url" id="website-url" tabindex="-1" autocomplete="off" value=""/></div>';
 }

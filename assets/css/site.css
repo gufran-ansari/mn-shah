@@ -1,0 +1,75 @@
+/*
+ * Site-wide overrides on top of the Webflow export (loaded after it on every page).
+ * Brand navy: var(--color-4) #152d53.
+ */
+
+/* ---------- Header menu: medium weight, grey, brand colour on hover ---------- */
+.nav_menu_link,
+.drop_down-toggle {
+  color: gray;
+  font-weight: 500;
+  transition: color .3s;
+}
+.nav_menu_link:hover,
+.nav_menu_link:focus-visible,
+.drop_down-toggle:hover,
+.drop_down-toggle:focus-visible,
+.w-dropdown:hover > .drop_down-toggle,
+.nav_menu_link.w--current,
+.drop_down-toggle.w--current {
+  color: var(--color-4, #152d53);
+}
+
+/* ---------- Buttons: 2px solid border, white background on hover ----------
+ * The 2px border is always there (in the button's own colour) so hovering does not change
+ * the button's size; the padding is 1px smaller to keep the original dimensions. */
+.primary-cta,
+.secondary-cta,
+.blog-pagination_num,
+.button {
+  border-width: 2px;
+  border-style: solid;
+  transition: background-color .3s, color .3s, border-color .3s;
+}
+.primary-cta {
+  border-color: var(--color-4, #152d53);
+  padding: calc(.625rem - 1px) calc(1rem - 1px);
+}
+.primary-cta:where(.w-variant-392d3ab3-cca0-708c-7c53-d2be08d3efca) {
+  padding-right: calc(.75rem - 1px);
+}
+.secondary-cta {
+  border-color: #d6d6d6;
+  padding: calc(.625rem - 1px) calc(1rem - 1px);
+}
+.button {
+  border-color: var(--background-color--background-primary, #000);
+}
+.primary-cta:hover,
+.primary-cta:focus-visible,
+.secondary-cta:hover,
+.secondary-cta:focus-visible,
+a.blog-pagination_num:hover,
+a.blog-pagination_num:focus-visible,
+.button:hover,
+.button:focus-visible {
+  background-color: #fff;
+  border-color: var(--color-4, #152d53);
+  color: var(--color-4, #152d53);
+}
+/* The CTA arrow is a white PNG: show it dark on the white hover background. */
+.primary-cta:hover .cta-icon img,
+.primary-cta:focus-visible .cta-icon img {
+  filter: brightness(0) saturate(100%) invert(13%) sepia(38%) saturate(2400%) hue-rotate(198deg) brightness(92%) contrast(95%);
+}
+
+/* ---------- Contact form anti-spam field (honeypot) ----------
+ * Must stay invisible to people; bots that fill it in are rejected by forms/contact.php. */
+.form-hp {
+  position: absolute !important;
+  left: -10000px !important;
+  top: auto !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+}

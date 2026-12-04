@@ -68,6 +68,6 @@ return [
         'reset_link_minutes'    => 60,  // password-reset links expire after this long
         // First-run /admin/setup asks for this key. Leave '' to use the random key that is written
         // to storage/auth/setup-key.txt on the first visit to /admin/setup (read it via FTP/File Manager).
-        'setup_key'             => '',
+        'setup_key'             => 'mnshah_setupkeyforadmin',
     ],
 ];
