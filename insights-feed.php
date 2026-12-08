@@ -23,6 +23,9 @@ $updated = $posts ? max(array_map(static fn($p) => max((int) $p['updated_at'], (
 
 header('Content-Type: application/rss+xml; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
+if (site_config()['noindex'] ?? true) {
+    header('X-Robots-Tag: noindex, nofollow');
+}
 echo '<?xml version="1.0" encoding="UTF-8"?>', "\n";
 ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">

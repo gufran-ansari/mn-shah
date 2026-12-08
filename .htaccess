@@ -3,6 +3,12 @@
 Options -Indexes -MultiViews
 DirectoryIndex index.php
 
+# NOT LIVE YET: tell search engines not to index anything (pages, images, PDFs, feed, sitemap).
+# Delete this block, and set 'noindex' => false in includes/config.php, when the site goes live.
+<IfModule mod_headers.c>
+    Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 

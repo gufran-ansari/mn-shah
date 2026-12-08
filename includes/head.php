@@ -2,6 +2,13 @@
 /** Shared <head>. Set $page['title'], $page['wf_page'] (Webflow page id, needed for interactions) before including. */
 require_once __DIR__ . '/functions.php';
 $__t = e($page['title'] ?? 'M N Shah & Co.');
+if (site_config()['noindex'] ?? true) {
+    // Site not live yet: keep every page out of search results (see 'noindex' in includes/config.php).
+    $page['robots'] = 'noindex, nofollow';
+    if (!headers_sent()) {
+        header('X-Robots-Tag: noindex, nofollow');
+    }
+}
 ?><!DOCTYPE html>
 <html data-wf-page="<?= e($page['wf_page'] ?? '') ?>" data-wf-site="69ae7d5ce8bca9e3e3bbec66" lang="en">
 <head>

@@ -1,0 +1,32 @@
+{
+    "id": "f3206522f909",
+    "title": "GST Input Tax Credit: Common Mistakes Businesses Should Avoid",
+    "slug": "gst-input-tax-credit-common-mistakes-businesses-should-avoid",
+    "status": "published",
+    "publish_at": 1796379111,
+    "category_id": "gst",
+    "author_id": null,
+    "author_name": "M N Shah & Co.",
+    "excerpt": "Input tax credit is valuable, but small errors can lead to reversals and notices. Here are the mistakes we see most often.",
+    "content": "<p>Input Tax Credit (ITC) is one of the most important features of GST. It lets businesses reduce their output tax by the tax already paid on purchases. However, claiming ITC incorrectly is one of the most common reasons for GST notices.</p>\n<h2>Claiming Credit Not Reflected in GSTR-2B</h2><p>ITC can generally be claimed only when the supplier has reported the invoice and it appears in your GSTR-2B. Reconcile your purchase register with GSTR-2B every month and follow up with suppliers on missing invoices.</p>\n<h2>Ignoring Blocked Credits</h2><p>Section 17(5) lists items on which credit is not available, for example:</p><ul><li>Motor vehicles, with certain exceptions</li><li>Food, beverages and outdoor catering</li><li>Membership of clubs and fitness centres</li><li>Goods or services used for personal consumption</li></ul>\n<h2>Missing the 180-Day Payment Rule</h2><p>If you do not pay your supplier within 180 days of the invoice date, the ITC claimed must be reversed along with interest. It can be re-claimed once payment is made.</p>\n<h2>Poor Documentation</h2><p>Keep valid tax invoices, debit notes and proof of receipt of goods or services. Without them, credit can be denied during an audit.</p>\n<h2>Conclusion</h2><p>Regular reconciliation and a clear review process protect your working capital. Our GST team can help you set up monthly ITC checks.</p>",
+    "featured_image": "/uploads/blog/demo/gst-input-tax-credit.jpg",
+    "featured_image_alt": "Accountant working with a calculator and notebook",
+    "featured_image_width": 2160,
+    "featured_image_height": 600,
+    "seo_title": "",
+    "seo_description": "The most common GST input tax credit mistakes, from GSTR-2B mismatches to blocked credits, and how businesses can avoid them.",
+    "faqs": [
+        {
+            "q": "What is the time limit to claim ITC?",
+            "a": "ITC for a financial year can be claimed up to 30 November of the following year or the date of filing the annual return, whichever is earlier."
+        },
+        {
+            "q": "Can I claim ITC if my supplier has not filed GSTR-1?",
+            "a": "Generally no. The invoice must appear in your GSTR-2B for the credit to be claimed."
+        }
+    ],
+    "created_at": 1796724711,
+    "updated_at": 1796724711,
+    "last_edited_by": null,
+    "last_edited_by_name": ""
+}

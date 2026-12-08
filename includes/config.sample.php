@@ -53,6 +53,10 @@ return [
     // The RSS feed and sitemap fall back to the current request's address.
     'site_url' => '',
 
+    // Hide the whole site from Google and other search engines (noindex, nofollow on every page,
+    // image, feed and sitemap). Set to false when the site is ready to go live.
+    'noindex' => true,
+
     // Largest image the admin may upload, in megabytes (PHP's upload_max_filesize must allow it too).
     'upload_max_mb' => 5,
 

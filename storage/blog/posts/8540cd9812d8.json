@@ -1,0 +1,36 @@
+{
+    "id": "8540cd9812d8",
+    "title": "Annual ROC Compliance Checklist for Private Limited Companies",
+    "slug": "annual-roc-compliance-checklist-for-private-limited-companies",
+    "status": "published",
+    "publish_at": 1795947111,
+    "category_id": "compliance",
+    "author_id": null,
+    "author_name": "M N Shah & Co.",
+    "excerpt": "A simple checklist of annual ROC filings, board meetings and statutory registers every private limited company must maintain.",
+    "content": "<p>Every private limited company in India must meet a set of annual compliances under the Companies Act, 2013. Missing them attracts heavy additional fees and can even lead to directors being disqualified.</p>\n<h2>Board Meetings and AGM</h2><p>A company must hold its first board meeting within 30 days of incorporation and at least four board meetings every year, with no more than 120 days between two meetings. The Annual General Meeting must be held within six months of the end of the financial year.</p>\n<h2>Key Annual Filings</h2><ul><li><strong>AOC-4</strong>: financial statements, within 30 days of the AGM</li><li><strong>MGT-7 / MGT-7A</strong>: annual return, within 60 days of the AGM</li><li><strong>DIR-3 KYC</strong>: KYC of every director, by 30 September</li><li><strong>ADT-1</strong>: appointment of the auditor</li></ul>\n<h2>Statutory Registers and Records</h2><p>Maintain registers of members, directors, charges and related-party contracts at the registered office, along with minutes of all board and general meetings.</p>\n<h2>Event-Based Compliances</h2><p>Changes such as appointing a director, shifting the registered office or increasing authorised capital require separate filings within the prescribed time.</p>\n<h2>Conclusion</h2><p>A compliance calendar keeps your company in good standing with the Registrar of Companies. Our corporate team can manage the full annual cycle for you.</p>",
+    "featured_image": "/uploads/blog/demo/roc-compliance-calendar.jpg",
+    "featured_image_alt": "Corporate office buildings",
+    "featured_image_width": 2160,
+    "featured_image_height": 600,
+    "seo_title": "",
+    "seo_description": "Annual ROC compliance checklist for private limited companies: AOC-4, MGT-7, DIR-3 KYC, board meetings, AGM and statutory registers.",
+    "faqs": [
+        {
+            "q": "What is the penalty for late filing of AOC-4 and MGT-7?",
+            "a": "An additional fee of ₹100 per day of delay applies to each form, with no maximum cap."
+        },
+        {
+            "q": "Is an AGM required for a one person company?",
+            "a": "No. A One Person Company is exempt from holding an Annual General Meeting."
+        },
+        {
+            "q": "Do dormant companies need to file annual returns?",
+            "a": "Yes. Unless the company has obtained dormant status or been struck off, annual filings remain mandatory."
+        }
+    ],
+    "created_at": 1796724711,
+    "updated_at": 1796724711,
+    "last_edited_by": null,
+    "last_edited_by_name": ""
+}
