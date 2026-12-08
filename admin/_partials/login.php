@@ -22,9 +22,6 @@ if (is_post()) {
 }
 
 admin_auth_header('Log in');
-if (auth_needs_setup()): ?>
-<div class="a-notice a-notice--warning" role="status"><p>No accounts exist yet. The site owner creates the first Super Admin on the server with <code>php tools/create-super-admin.php</code>.</p></div>
-<?php endif;
 if ($error !== ''): ?>
 <div class="a-notice a-notice--error" role="alert"><p><?= e($error) ?></p></div>
 <?php endif; ?>
