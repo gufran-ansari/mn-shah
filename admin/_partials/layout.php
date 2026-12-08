@@ -90,7 +90,7 @@ function admin_menu(): array
         ['posts', 'Posts', '/admin/posts/', 'posts', 'edit_posts'],
         ['post-new', 'Add New Post', '/admin/post-edit/', 'add', 'edit_posts'],
         ['categories', 'Categories', '/admin/categories/', 'category', 'manage_categories'],
-        ['users', 'Users', '/admin/users/', 'users', 'manage_users'],
+        ['users', 'Users', '/admin/users/', 'users', 'list_users'],
         ['profile', 'Profile', '/admin/profile/', 'profile', 'read'],
     ];
 }
@@ -202,7 +202,7 @@ function admin_message_page(string $title, string $message, int $status): void
         admin_footer();
     } else {
         admin_auth_header($title);
-        echo '<p>' . e($message) . '</p><p><a class="a-btn a-btn--primary a-btn--block" href="/admin/login/">Go to the login page</a></p>';
+        echo '<p>' . e($message) . '</p><p><a class="a-btn a-btn--primary a-btn--block" href="/admin/">Go to the login page</a></p>';
         admin_auth_footer();
     }
 }

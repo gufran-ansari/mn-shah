@@ -98,7 +98,7 @@ function send_password_reset_email(array $user, string $key): bool
 function send_new_user_email(array $user, string $key): bool
 {
     $url = password_reset_url($user, $key);
-    $login = site_url_trusted('/admin/login/');
+    $login = site_url_trusted('/admin/');
     if ($url === null || $login === null) {
         mail_log_missing_site_url('Welcome email', $user);
         return false;

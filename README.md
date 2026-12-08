@@ -77,36 +77,49 @@ and users are JSON files in `storage/`, uploaded images go to `uploads/blog/YYYY
 - New posts appear automatically when they're published. A post with a future publish date stays hidden until then.
 
 **First run**
-1. Upload the site, make sure `storage/` and `uploads/` are writable.
+1. Upload the site, make sure `storage/` and `uploads/` are writable. `includes/config.php` is not in git (it holds the
+   secret key and SMTP password): copy `includes/config.sample.php` to `includes/config.php`, set `secret` to a long
+   random string (e.g. the output of `php -r 'echo bin2hex(random_bytes(32));'`) and fill in the SMTP details.
 2. Set `site_url` in `includes/config.php` to the site's real address (e.g. `https://www.mnshahca.com`).
-3. Visit `/admin/setup/` and create the first Administrator (this page only works while no account exists).
-   It asks for a **setup key**, so a stranger who finds the new site first can't take it over: either set
-   `'setup_key'` in the `admin` block of `includes/config.php`, or open `storage/auth/setup-key.txt` (created on the
-   first visit to `/admin/setup/`) with FTP / File Manager and paste the key. The file is deleted after setup.
-   Do this straight after uploading.
-4. Sign in at `/admin/login/` (or `/admin/`).
+3. Create the first **Super Admin** on the server. There is no registration page on the website. From the site
+   folder (SSH, or cPanel → Terminal), run:
+   ```
+   php tools/create-super-admin.php
+   ```
+   It asks for the username, email, full name and password. You can also pass
+   `--username=… --email=… --name="…"`; it always asks for the password.
+   If your host has no terminal, run the same command on your own computer and upload the
+   `storage/users.json` it creates.
+4. Log in at `/admin/`. Old `/admin/login/` and `/admin/setup/` links redirect there.
+5. Add everyone else under **Users → Add New User**.
 
 If `storage/` isn't writable, or a storage file is damaged, the admin shows an error page saying which file or folder
 to fix (details also go to the PHP error log). A damaged `storage/users.json` is never treated as "no users".
 
 **Roles**
-| Role          | Can do |
-|---------------|--------|
-| Administrator | Everything, including adding, editing and deleting users |
-| Editor        | Write, edit, publish and delete any post; manage categories |
-| Author        | Write, edit, publish and delete their own posts; upload images |
+| Role        | Can do |
+|-------------|--------|
+| Super Admin | Everything: all posts and categories; creates users of any role (including Super Admins); edits, deletes and changes the role of any user |
+| Admin       | All posts and categories; creates new Admins and Managers (not Super Admins); can't edit or delete other users |
+| Manager     | All posts and categories (write, upload, publish, update, delete) |
+
+Every role can see the whole admin (including the Users list) and edit their own profile: full name, username (if
+free) and email. Changing the password needs the current password, then the new one twice. Changing the email also
+needs the current password. Nobody can change their own role, and the last Super Admin can't be removed or demoted.
+Accounts from the first version of the CMS are mapped automatically: Administrator becomes Super Admin, Editor becomes Admin and Author becomes Manager.
 
 **Passwords**
 - "Lost your password?" on the login page emails a single-use reset link (valid for 1 hour).
-- Administrators can email a new user a "set your password" link, or send any user a reset link.
+- A Super Admin can set a new password for any user, or email them a reset link, from **Users → Edit**.
 - These emails use the same SMTP settings as the contact form (`includes/config.php`), so they only arrive once
   SMTP is set up. They also need `site_url` in the config: while it is empty these emails are **not sent** (and the
   PHP error log says why), because links carrying a reset key are never built from the browser's Host header.
-- Changing a user's email or password cancels any reset / welcome link sent earlier.
+- Changing a user's email or password cancels any reset link sent earlier.
 - After 5 wrong passwords for the same account from the same IP within 15 minutes, logins for it are paused for
   15 minutes (30 failures from one IP pause that IP). Repeated failures for an account from many IPs slow its logins down.
-- If every Administrator is locked out and email isn't working, delete `storage/users.json` and visit `/admin/setup/`
-  again with the setup key (posts are kept).
+- If every Super Admin is locked out and email isn't working, run
+  `php tools/create-super-admin.php --reset-password=USERNAME` on the server (or create a new Super Admin with the
+  same script). Posts are never affected.
 - Posts larger than PHP's `post_max_size` (often 8 MB) can't be saved; the admin says so. Uploaded images are limited
   to the smallest of `upload_max_mb` (config), `upload_max_filesize` and `post_max_size`.
 
@@ -115,7 +128,7 @@ Copy the `storage/` and `uploads/` folders. Restoring them restores all posts, c
 
 ## Clean URLs
 Every page URL ends with a slash, like a WordPress site: `/about-us/`, `/services/corporate-tax/`, `/insights/<post>/`,
-`/admin/login/`. `.htaccess` serves `/about-us/` from `about-us.php` and 301-redirects the old forms
+`/admin/`. `.htaccess` serves `/about-us/` from `about-us.php` and 301-redirects the old forms
 (`/about-us`, `/about-us.php`, `/index.php`) to the slash URL. The slash redirect only applies to GET/HEAD requests,
 real files and URLs with a file extension (`/sitemap.xml`, images, `/forms/contact.php`), so posting a form never loses its data.
 

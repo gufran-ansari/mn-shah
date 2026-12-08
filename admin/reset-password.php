@@ -19,7 +19,7 @@ if (is_post()) {
             auth_logout(); // the user's sessions were invalidated; start clean
         }
         flash('success', 'Your password has been reset. You can now log in with your new password.');
-        redirect('/admin/login/');
+        redirect('/admin/');
     }
     $errors = $r['errors'];
 }
@@ -32,7 +32,7 @@ if (!$valid) {
 <div class="a-notice a-notice--error" role="alert"><p>This password reset link is invalid or has expired. Please request a new one.</p></div>
 <p><a class="a-btn a-btn--primary a-btn--block" href="/admin/lost-password/">Request a new link</a></p>
 <?php
-    admin_auth_footer('<a href="/admin/login/">Log in</a> · ');
+    admin_auth_footer('<a href="/admin/">Log in</a> · ');
     exit;
 }
 
@@ -60,4 +60,4 @@ admin_auth_header('Choose a new password', 'Enter a new password for ' . $login 
   <button type="submit" class="a-btn a-btn--primary a-btn--block">Save password</button>
 </form>
 <?php
-admin_auth_footer('<a href="/admin/login/">Log in</a> · ');
+admin_auth_footer('<a href="/admin/">Log in</a> · ');

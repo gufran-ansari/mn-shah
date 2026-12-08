@@ -16,13 +16,25 @@ require_once __DIR__ . '/blog.php';
 const AUTH_SESSION_NAME = 'MNSADMIN';
 const AUTH_USERNAME_RE = '/^[A-Za-z0-9._@-]{3,60}$/';
 const AUTH_USER_ID_RE = '/^[a-f0-9]{16}$/';
-const AUTH_ROLES = ['administrator' => 'Administrator', 'editor' => 'Editor', 'author' => 'Author'];
+const AUTH_ROLES = ['super_admin' => 'Super Admin', 'admin' => 'Admin', 'manager' => 'Manager'];
 
-/** Capabilities per role. Meta capabilities that need a post are resolved in current_user_can(). */
+/** Default role: preselected on Create User, and the fallback for unknown roles. */
+const AUTH_DEFAULT_ROLE = 'manager';
+
+/** Roles from the first version of the CMS, mapped on read so existing users.json files keep working. */
+const AUTH_LEGACY_ROLES = ['administrator' => 'super_admin', 'editor' => 'admin', 'author' => 'manager'];
+
+/**
+ * Capabilities per role. Meta capabilities that need a post are resolved in user_can().
+ *   Everyone: the whole blog system (all posts, categories, uploads), sees the users list, edits own profile.
+ *   Admin:    + creates users as Admin or Manager (see user_assignable_roles()).
+ *   Super Admin: + creates Super Admins, and edits, deletes and changes the role of any user.
+ */
+const AUTH_BLOG_CAPS = ['read', 'edit_posts', 'publish_posts', 'delete_posts', 'edit_others_posts', 'delete_others_posts', 'upload_files', 'manage_categories', 'list_users'];
 const AUTH_CAPS = [
-    'administrator' => ['read', 'edit_posts', 'publish_posts', 'delete_posts', 'edit_others_posts', 'delete_others_posts', 'upload_files', 'manage_categories', 'manage_users'],
-    'editor'        => ['read', 'edit_posts', 'publish_posts', 'delete_posts', 'edit_others_posts', 'delete_others_posts', 'upload_files', 'manage_categories'],
-    'author'        => ['read', 'edit_posts', 'publish_posts', 'delete_posts', 'upload_files'],
+    'super_admin' => [...AUTH_BLOG_CAPS, 'create_users', 'edit_users', 'delete_users', 'promote_users'],
+    'admin'       => [...AUTH_BLOG_CAPS, 'create_users'],
+    'manager'     => AUTH_BLOG_CAPS,
 ];
 
 function admin_setting(string $key, int $default): int
@@ -43,11 +55,12 @@ function user_normalize(array $u): array
 {
     $u += [
         'id' => '', 'username' => '', 'email' => '', 'first_name' => '', 'last_name' => '', 'display_name' => '',
-        'role' => 'author', 'password_hash' => '', 'session_version' => 1,
+        'role' => AUTH_DEFAULT_ROLE, 'password_hash' => '', 'session_version' => 1,
         'created_at' => 0, 'updated_at' => 0, 'last_login_at' => null,
     ];
+    $u['role'] = AUTH_LEGACY_ROLES[$u['role']] ?? $u['role'];
     if (!isset(AUTH_ROLES[$u['role']])) {
-        $u['role'] = 'author';
+        $u['role'] = AUTH_DEFAULT_ROLE;
     }
     if (trim((string) $u['display_name']) === '') {
         $full = trim($u['first_name'] . ' ' . $u['last_name']);
@@ -60,7 +73,7 @@ function user_normalize(array $u): array
 /**
  * All users including password_hash (internal). Keyed by id.
  * Throws StorageException if users.json exists but can't be read or decoded — it is never
- * treated as "no users", which would reopen /admin/setup to anyone.
+ * treated as "no users".
  */
 function users_load(): array
 {
@@ -94,8 +107,9 @@ function users_count(): int
 }
 
 /**
- * True when no account exists yet (first-run /admin/setup is allowed): users.json does not exist,
- * or is a valid, empty list. A damaged/unreadable users.json throws instead (see users_load()).
+ * True when no account exists yet: users.json does not exist, or is a valid, empty list.
+ * The first Super Admin is then created with tools/create-super-admin.php (command line only).
+ * A damaged/unreadable users.json throws instead (see users_load()).
  */
 function auth_needs_setup(): bool
 {
@@ -125,21 +139,21 @@ function user_get_by_login(string $login): ?array
 
 function user_role_label(array $user): string
 {
-    return AUTH_ROLES[$user['role']] ?? 'Author';
+    return AUTH_ROLES[$user['role']] ?? AUTH_ROLES[AUTH_DEFAULT_ROLE];
 }
 
 /** Validation shared by create/update. Mutates $u with cleaned values; returns errors. */
 function user_validate(array &$u, array $input, array $all, bool $creating): array
 {
     $errors = [];
-    if ($creating) {
+    if ($creating || array_key_exists('username', $input)) {
         $username = trim((string) ($input['username'] ?? ''));
         if (!preg_match(AUTH_USERNAME_RE, $username)) {
             $errors['username'] = 'Usernames are 3–60 characters: letters, numbers, and . _ - @ only.';
         } else {
             foreach ($all as $o) {
-                if (strcasecmp($o['username'], $username) === 0 || strcasecmp($o['email'], $username) === 0) {
-                    $errors['username'] = 'This username is already taken.';
+                if ($o['id'] !== $u['id'] && (strcasecmp($o['username'], $username) === 0 || strcasecmp($o['email'], $username) === 0)) {
+                    $errors['username'] = 'This username is not available. Please choose another one.';
                 }
             }
         }
@@ -162,6 +176,9 @@ function user_validate(array &$u, array $input, array $all, bool $creating): arr
         if (array_key_exists($k, $input)) {
             $u[$k] = clean_line((string) $input[$k], $max);
         }
+    }
+    if (array_key_exists('display_name', $input) && $u['display_name'] === '') {
+        $errors['display_name'] = 'Please enter the full name.';
     }
     if ($creating || array_key_exists('role', $input)) {
         $role = (string) ($input['role'] ?? '');
@@ -195,9 +212,9 @@ function password_problem(string $password, string $confirm): ?string
 }
 
 /**
- * Create a user. $input: username, email, first_name, last_name, display_name, role, password,
+ * Create a user. $input: username, email, display_name (full name), role, password,
  * password_confirm (optional; defaults to password). With $onlyIfNoUsers the call fails unless the
- * store is empty (used by first-run setup, race-free).
+ * store is empty (race-free first account).
  * Returns ['user' => public user|null, 'errors' => [field => message]].
  */
 function user_create(array $input, bool $onlyIfNoUsers = false): array
@@ -210,7 +227,7 @@ function user_create(array $input, bool $onlyIfNoUsers = false): array
             }
         }
         if ($onlyIfNoUsers && $all) {
-            return ['user' => null, 'errors' => ['setup' => 'Setup has already been completed.']];
+            return ['user' => null, 'errors' => ['setup' => 'An account already exists.']];
         }
         $ids = array_column($all, 'id');
         do {
@@ -232,12 +249,13 @@ function user_create(array $input, bool $onlyIfNoUsers = false): array
 }
 
 /**
- * Update a user. $input may contain: email, first_name, last_name, display_name, role,
- * password (+ password_confirm; '' = keep current). Username never changes.
+ * Update a user. $input may contain: username (must be free), email, first_name, last_name,
+ * display_name, role, password (+ password_confirm; '' = keep current). Callers decide who may
+ * send which keys (only a Super Admin may send 'role').
  * Changing the password signs the user out everywhere (session_version++), except the
  * current session when the user changes their own password. Changing the password or the
  * email cancels any pending reset / welcome link.
- * Refuses to demote the last administrator.
+ * Refuses to demote the last Super Admin.
  * Returns ['user' => public user|null, 'errors' => [field => message]].
  */
 function user_update(string $id, array $input): array
@@ -255,9 +273,9 @@ function user_update(string $id, array $input): array
         }
         $u = $all[$i];
         $errors = user_validate($u, $input, $all, false);
-        if (!$errors && $all[$i]['role'] === 'administrator' && $u['role'] !== 'administrator'
-            && count(array_filter($all, static fn($o) => $o['role'] === 'administrator')) <= 1) {
-            $errors['role'] = 'There must be at least one Administrator.';
+        if (!$errors && $all[$i]['role'] === 'super_admin' && $u['role'] !== 'super_admin'
+            && count(array_filter($all, static fn($o) => $o['role'] === 'super_admin')) <= 1) {
+            $errors['role'] = 'There must be at least one Super Admin.';
         }
         if ($errors) {
             return ['user' => null, 'errors' => $errors];
@@ -351,7 +369,7 @@ function user_invalidate_sessions(string $id): void
 
 /**
  * Delete a user. Their posts go to $reassignTo (a user id) or, if null, keep the stored
- * author name with no linked account. Refuses to delete $actorId itself or the last Administrator.
+ * author name with no linked account. Refuses to delete $actorId itself or the last Super Admin.
  * Returns ['ok' => bool, 'error' => string].
  */
 function user_delete(string $id, ?string $reassignTo, string $actorId): array
@@ -375,9 +393,9 @@ function user_delete(string $id, ?string $reassignTo, string $actorId): array
         if (!$user) {
             return ['ok' => false, 'error' => 'User not found.'];
         }
-        if ($user['role'] === 'administrator'
-            && count(array_filter($all, static fn($o) => ($o['role'] ?? '') === 'administrator')) <= 1) {
-            return ['ok' => false, 'error' => 'You cannot delete the last Administrator.'];
+        if ($user['role'] === 'super_admin'
+            && count(array_filter($all, static fn($o) => (AUTH_LEGACY_ROLES[$o['role'] ?? ''] ?? ($o['role'] ?? '')) === 'super_admin')) <= 1) {
+            return ['ok' => false, 'error' => 'You cannot delete the last Super Admin.'];
         }
         $data = array_values(array_filter($all, static fn($o) => ($o['id'] ?? null) !== $id));
         return ['ok' => true, 'error' => ''];
@@ -430,6 +448,21 @@ function user_can(?array $user, string $cap, ?array $post = null): bool
         }
     }
     return in_array($cap, $caps, true);
+}
+
+/**
+ * Roles $user may give to a new account: a Super Admin any role, an Admin only Admin or Manager
+ * (never Super Admin), anyone else none. Changing an existing user's role is 'promote_users' (Super Admin).
+ */
+function user_assignable_roles(?array $user): array
+{
+    if (user_can($user, 'promote_users')) {
+        return AUTH_ROLES;
+    }
+    if (user_can($user, 'create_users')) {
+        return array_diff_key(AUTH_ROLES, ['super_admin' => true]);
+    }
+    return [];
 }
 
 function current_user_can(string $cap, ?array $post = null): bool
@@ -791,20 +824,18 @@ function safe_admin_redirect(?string $target, string $fallback = '/admin/'): str
     return $target;
 }
 
-/** Require a logged-in user or redirect to /admin/login?redirect_to=<this page>. Returns the user. */
+/** Require a logged-in user or redirect to the login form at /admin/?redirect_to=<this page>. Returns the user. */
 function require_login(): array
 {
     admin_bootstrap();
     $user = current_user();
     if (!$user) {
-        if (auth_needs_setup()) {
-            redirect('/admin/setup/');
-        }
         $here = (string) ($_SERVER['REQUEST_URI'] ?? '/admin/');
         if (is_ajax_request()) {
             json_response(['ok' => false, 'error' => 'Your session has expired. Please log in again.'], 401);
         }
-        redirect('/admin/login/?redirect_to=' . rawurlencode(safe_admin_redirect($here)));
+        $target = safe_admin_redirect($here);
+        redirect($target === '/admin/' ? '/admin/' : '/admin/?redirect_to=' . rawurlencode($target));
     }
     return $user;
 }
@@ -1177,57 +1208,4 @@ function send_password_reset_for(array $user): bool
     }
     $key = password_reset_create($user['id']);
     return send_password_reset_email($user, $key);
-}
-
-// ---------------------------------------------------------------------------
-// First-run setup key
-// ---------------------------------------------------------------------------
-
-function setup_key_path(): string
-{
-    return storage_path('auth/setup-key.txt');
-}
-
-/**
- * The key /admin/setup asks for, so a stranger who finds the site before the owner can't create
- * the first Administrator: config admin.setup_key if set, otherwise a random key written once to
- * storage/auth/setup-key.txt (not web-readable; the owner reads it via FTP / File Manager).
- */
-function setup_key(): string
-{
-    $configured = trim((string) (site_config()['admin']['setup_key'] ?? ''));
-    if ($configured !== '') {
-        return $configured;
-    }
-    $file = setup_key_path();
-    ensure_dir(dirname($file));
-    $fh = @fopen($file, 'x'); // atomic create: concurrent first visits agree on one key
-    if ($fh) {
-        fwrite($fh, bin2hex(random_bytes(12)) . "\n");
-        fclose($fh);
-    }
-    $key = trim((string) @file_get_contents($file));
-    if (!preg_match('/^[a-f0-9]{24}$/', $key)) {
-        throw new RuntimeException('Could not create or read ' . storage_relpath($file) . ' — check that storage/ is writable by PHP.');
-    }
-    return $key;
-}
-
-function setup_key_uses_file(): bool
-{
-    return trim((string) (site_config()['admin']['setup_key'] ?? '')) === '';
-}
-
-function setup_key_verify(string $given): bool
-{
-    $given = trim($given);
-    return $given !== '' && hash_equals(setup_key(), $given);
-}
-
-/** Remove the generated key once the first Administrator exists. */
-function setup_key_forget(): void
-{
-    if (is_file(setup_key_path())) {
-        @unlink(setup_key_path());
-    }
 }

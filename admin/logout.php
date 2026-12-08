@@ -7,7 +7,7 @@ require_once __DIR__ . '/_partials/layout.php';
 
 admin_bootstrap();
 if (!is_logged_in()) {
-    redirect('/admin/login/');
+    redirect('/admin/');
 }
 if (is_post()) {
     require_csrf();
@@ -15,7 +15,7 @@ if (is_post()) {
 if (is_post() || verify_csrf((string) ($_GET['_csrf'] ?? ''))) {
     auth_logout();
     flash('success', 'You are now logged out.');
-    redirect('/admin/login/');
+    redirect('/admin/');
 }
 
 admin_auth_header('Log out?', 'Do you really want to log out?');

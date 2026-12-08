@@ -1,10 +1,19 @@
 <?php
-/** Dashboard. */
+/** /admin/: the dashboard when logged in, the login form otherwise. */
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/auth.php';
 require_once __DIR__ . '/_partials/layout.php';
 
+// /admin/ is also the login page: visitors who are not logged in get the login form here.
+admin_bootstrap();
+if (!is_logged_in()) {
+    require __DIR__ . '/_partials/login.php';
+    exit;
+}
+if (is_post()) {
+    redirect('/admin/'); // e.g. the login form submitted again from another tab
+}
 $user = require_cap('read');
 $scope = admin_post_scope($user);
 $counts = post_counts($scope['author_id'] ?? null);
@@ -13,10 +22,10 @@ $upcoming = posts_query($scope + ['status' => 'scheduled', 'order' => 'asc', 'pe
 $own = user_can($user, 'edit_others_posts') ? '' : ' (yours)';
 
 $notices = [];
-if (user_can($user, 'manage_users') && site_url_trusted() === null) {
+if (user_can($user, 'edit_users') && site_url_trusted() === null) {
     $notices[] = ['type' => 'warning', 'message' => 'Set site_url in includes/config.php (e.g. https://www.mnshahca.com). Until then password-reset and new-user emails are not sent, because their links are never built from the browser-supplied Host header.'];
 }
-if (user_can($user, 'manage_users') && !admin_smtp_configured()) {
+if (user_can($user, 'edit_users') && !admin_smtp_configured()) {
     $notices[] = ['type' => 'warning', 'message' => 'Email is not configured yet (SMTP settings in includes/config.php are placeholders). Password-reset and new-user emails cannot be sent until they are filled in.'];
 }
 
@@ -33,7 +42,7 @@ admin_header('Dashboard', $user, 'dashboard', [
 <?php if (user_can($user, 'manage_categories')): ?>
   <a class="a-stat" href="/admin/categories/"><span class="a-stat__num"><?= count(categories_all()) ?></span><span class="a-stat__label">Categories</span></a>
 <?php endif; ?>
-<?php if (user_can($user, 'manage_users')): ?>
+<?php if (user_can($user, 'list_users')): ?>
   <a class="a-stat" href="/admin/users/"><span class="a-stat__num"><?= users_count() ?></span><span class="a-stat__label">Users</span></a>
 <?php endif; ?>
 </section>
@@ -68,7 +77,7 @@ admin_header('Dashboard', $user, 'dashboard', [
 <?php if (user_can($user, 'manage_categories')): ?>
         <li><a href="/admin/categories/"><?= admin_icon('category') ?> Manage categories</a></li>
 <?php endif; ?>
-<?php if (user_can($user, 'manage_users')): ?>
+<?php if (user_can($user, 'create_users')): ?>
         <li><a href="/admin/user-edit/"><?= admin_icon('users') ?> Add a user</a></li>
 <?php endif; ?>
         <li><a href="/admin/profile/"><?= admin_icon('profile') ?> Edit your profile</a></li>

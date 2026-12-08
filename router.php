@@ -39,7 +39,7 @@ $run = static function (string $file, array $get = []) use ($root): bool {
 };
 
 if (strpos($path, "\0") !== false || strpos($path, '..') !== false
-    || preg_match('#^/(includes|lib|storage)(/|$)|^/admin/_|/\.|^/(README\.md|router(\.php)?)$|\.sample\.php$#i', $path)) {
+    || preg_match('#^/(includes|lib|storage|tools)(/|$)|^/admin/_|/\.|^/(README\.md|router(\.php)?)$|\.sample\.php$#i', $path)) {
     http_response_code(403);
     exit('Forbidden');
 }

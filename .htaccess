@@ -30,7 +30,7 @@ DirectoryIndex index.php
     RewriteRule ^(.*[^/])$ /$1/ [R=301,L]
 
     # Block private folders (admin/_* holds admin partials that must not run on their own)
-    RewriteRule ^(includes|lib|storage)(/|$) - [F,L]
+    RewriteRule ^(includes|lib|storage|tools)(/|$) - [F,L]
     RewriteRule ^admin/_ - [F,L]
 
     # Uploaded files: never run scripts, never rewrite (uploads/.htaccess also blocks them)

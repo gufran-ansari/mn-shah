@@ -1,15 +1,23 @@
 <?php
-/** Users list (Administrators only) + delete with post reassignment (?delete=<id> confirmation screen). */
+/**
+ * Users list. Every role can see it; only an Admin or Super Admin sees "Add New User", and only a
+ * Super Admin can edit or delete accounts (delete has a ?delete=<id> confirmation screen with post reassignment).
+ */
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/auth.php';
 require_once __DIR__ . '/_partials/layout.php';
 
-$user = require_cap('manage_users');
+$user = require_cap('list_users');
+$canEdit = user_can($user, 'edit_users');
+$canDelete = user_can($user, 'delete_users');
 
 if (is_post()) {
     require_csrf();
     if (admin_input('action') === 'delete') {
+        if (!$canDelete) {
+            admin_forbidden('Only a Super Admin can delete users.');
+        }
         $victim = user_get(admin_input('id'));
         if (!$victim) {
             flash('error', 'That user no longer exists.');
@@ -32,6 +40,9 @@ $postCounts = post_counts_by_author();
 // Delete confirmation screen (WordPress-style: choose what happens to the user's posts).
 $deleteId = admin_input('delete', '', $_GET);
 if ($deleteId !== '') {
+    if (!$canDelete) {
+        admin_forbidden('Only a Super Admin can delete users.');
+    }
     $victim = preg_match(AUTH_USER_ID_RE, $deleteId) ? user_get($deleteId) : null;
     if (!$victim) {
         admin_not_found('That user does not exist.');
@@ -82,7 +93,8 @@ $roleCounts = array_count_values(array_column($all, 'role'));
 $users = $roleFilter === '' ? $all : array_values(array_filter($all, static fn($u) => $u['role'] === $roleFilter));
 
 admin_header('Users', $user, 'users', [
-    'actions' => '<a class="a-btn a-btn--primary" href="/admin/user-edit/">' . admin_icon('add') . ' Add New User</a>',
+    'actions'  => user_can($user, 'create_users') ? '<a class="a-btn a-btn--primary" href="/admin/user-edit/">' . admin_icon('add') . ' Add New User</a>' : '',
+    'subtitle' => $canEdit ? '' : 'Only a Super Admin can edit or delete accounts. Use Profile to change your own details.',
 ]);
 ?>
 <nav class="a-tabs" aria-label="Filter by role">
@@ -97,15 +109,16 @@ admin_header('Users', $user, 'users', [
     <thead><tr><th scope="col">Username</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col" class="a-num">Posts</th><th scope="col">Last login</th></tr></thead>
     <tbody>
 <?php foreach ($users as $u):
-    $editUrl = $u['id'] === $user['id'] ? '/admin/profile/' : admin_url('/admin/user-edit/', ['id' => $u['id']]); ?>
+    $isMe = $u['id'] === $user['id'];
+    $editUrl = $isMe ? '/admin/profile/' : ($canEdit ? admin_url('/admin/user-edit/', ['id' => $u['id']]) : null); ?>
       <tr>
         <td data-label="Username">
           <span class="a-usercell"><span class="a-avatar a-avatar--sm" aria-hidden="true"><?= e(strtoupper(utf8_substr($u['display_name'], 1))) ?></span>
-          <span><a class="a-row-title" href="<?= e($editUrl) ?>"><?= e($u['username']) ?></a><?= $u['id'] === $user['id'] ? ' <span class="a-tag">you</span>' : '' ?>
-          <span class="a-row-actions">
-            <a href="<?= e($editUrl) ?>">Edit</a>
-            <?php if ($u['id'] !== $user['id']): ?><a class="a-link--danger" href="<?= e(admin_url('/admin/users/', ['delete' => $u['id']])) ?>">Delete</a><?php endif; ?>
-          </span></span></span>
+          <span><?php if ($editUrl !== null): ?><a class="a-row-title" href="<?= e($editUrl) ?>"><?= e($u['username']) ?></a><?php else: ?><span class="a-row-title"><?= e($u['username']) ?></span><?php endif; ?><?= $isMe ? ' <span class="a-tag">you</span>' : '' ?>
+          <?php if ($editUrl !== null || ($canDelete && !$isMe)): ?><span class="a-row-actions">
+            <?php if ($editUrl !== null): ?><a href="<?= e($editUrl) ?>"><?= $isMe ? 'Edit profile' : 'Edit' ?></a><?php endif; ?>
+            <?php if ($canDelete && !$isMe): ?><a class="a-link--danger" href="<?= e(admin_url('/admin/users/', ['delete' => $u['id']])) ?>">Delete</a><?php endif; ?>
+          </span><?php endif; ?></span></span>
         </td>
         <td data-label="Name"><?= e($u['display_name']) ?></td>
         <td data-label="Email"><a href="mailto:<?= e($u['email']) ?>"><?= e($u['email']) ?></a></td>
