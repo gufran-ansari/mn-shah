@@ -66,8 +66,5 @@ return [
         'login_max_attempts'    => 5,   // failed logins per IP + username ...
         'login_lockout_minutes' => 15,  // ... within this window lock that pair for this long
         'reset_link_minutes'    => 60,  // password-reset links expire after this long
-        // First-run /admin/setup asks for this key. Leave '' to use the random key that is written
-        // to storage/auth/setup-key.txt on the first visit to /admin/setup (read it via FTP/File Manager).
-        'setup_key'             => '',
     ],
 ];

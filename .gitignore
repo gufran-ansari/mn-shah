@@ -12,3 +12,18 @@ Thumbs.db
 *.sql
 .idea/
 .vscode/
+
+# CMS runtime data: accounts (password hashes), sessions, reset tokens, rate limits, uploads
+/storage/users.json
+/storage/auth/
+/storage/sessions/
+/storage/*.lock
+/storage/blog/*.lock
+/storage/*.csv
+/storage/*ratelimit*
+/uploads/blog/*
+!/uploads/blog/index.html
+
+# Site configuration with the secret key and SMTP password: never committed.
+# Copy includes/config.sample.php to includes/config.php on each server and fill it in.
+/includes/config.php
